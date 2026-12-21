@@ -1,0 +1,110 @@
+import itertools, os
+from torch.utils.data import DataLoader
+from disk.data.paired_image_dataset import GFSTDataset
+# from disk.data.paired_image_dataset import GFSTDataset
+
+
+def get_datasets(
+    root,
+    idx=1,
+    crop_size=(768, 768),
+):
+    # # dataloader_kwargs = {
+    # #     'pin_memory': True,
+    # #     'num_workers': 8,
+    # #     'persistent_workers': True,
+    # #     'prefetch_factor':4
+    # # }
+
+    # train_dataset = GFSTDataset(root+"/train_data.lmdb",crop_size=crop_size,)
+    # # train_dataloader = DataLoader(
+    # #     train_dataset, 
+    # #     shuffle=True,
+    # #     batch_size=batch_size,
+
+    # #     num_workers=8,              # 4–16 typical
+    # #     pin_memory=True,            # IMPORTANT
+    # #     persistent_workers=True,    # HUGE speed boost
+    # #     prefetch_factor=4,          # pre-load batches
+
+    # #     drop_last=True
+
+    # # )
+    # num_workers = 4  # Test 2, 4, 6, 8; do not assume the largest is best.
+
+    # train_dataloader = DataLoader(
+    #     train_dataset,
+    #     batch_size=batch_size,          # increase until GPU memory is nearly full
+    #     shuffle=True,
+    #     num_workers=num_workers,
+    #     pin_memory=True,
+    #     persistent_workers=(num_workers > 0),
+    #     # prefetch_factor=2,
+    #     # worker_init_fn=seed_worker,
+    #     drop_last=True,
+    # )
+
+    # val_dataset = GFSTDataset(root+"/val_data.lmdb",crop_size=crop_size,)
+    # val_dataloader = DataLoader(
+    #     val_dataset, shuffle=False,
+    #     batch_size=1
+    # )
+
+    test_dataset = GFSTDataset(root+f"/test_{idx}_data.lmdb",crop_size=crop_size)
+    test_dataloader = DataLoader(
+        test_dataset, shuffle=False,
+        batch_size=1
+    )
+
+
+    # if len(train_dataloader) < chunk_size:
+    #     raise ValueError(f'Your training dataset has {len(train_dataloader)} '
+    #                      f'items, which is less than your --chunk-size setting '
+    #                      f'({chunk_size}) therefore no chunks could be '
+    #                       'created. Please reduce --chunk-size or use a bigger'
+    #                       ' dataset.')
+
+    # train_chunk_iter = itertools.islice(DividedIter(
+    #     train_dataloader,
+    #     n_repeats=n_epochs*10,
+    #     chunk_size=chunk_size,
+    # ), n_epochs)
+
+    return test_dataloader
+
+class DividedIter:
+    def __init__(self, iterable, n_repeats=1, n_chunks=None,
+                 chunk_size=None, reinit=None):
+
+        if (n_chunks is None) == (chunk_size is None):
+            raise ValueError(
+                'Exactly one of `n_chunks` and `chunk_size` has to be None'
+            )
+
+        self._iterable    = iterable
+        self._base_length = len(iterable)
+
+        if chunk_size is None:
+            chunk_size = self._base_length // n_chunks
+        if n_chunks is None:
+            n_chunks   = self._base_length // chunk_size
+
+        self.n_repeats  = n_repeats
+        self.n_chunks   = n_chunks
+        self.chunk_size = chunk_size
+        self.reinit     = reinit
+
+        self.total_chunks = self.n_chunks * self.n_repeats
+
+    def __len__(self):
+        return self.total_chunks
+
+    def __iter__(self):
+        for _ in range(self.n_repeats):
+            if self.reinit is not None:
+                self.reinit(self._iterable)
+
+            base_iter = iter(self._iterable)
+
+            for _ in range(self.n_chunks):
+                yield itertools.islice(base_iter, self.chunk_size)
