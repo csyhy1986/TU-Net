@@ -1,0 +1,1 @@
+This is the source code of the paper "A Lightweight Twin U-Net for High-Resolution SAR-to-Optical Image Matching". The training scheme borrows from DISK (https://github.com/cvlab-epfl/disk), Thanks for the authors. Our testing data is available on Baidu Netdisk "link: https://pan.baidu.com/s/1SqUffvKWWDf9ifemh410rw?pwd=vugs Extraction Code: vugs".
